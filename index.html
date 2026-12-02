@@ -607,7 +607,7 @@ function renderLanding(app) {
     <div class="c">
       <div class="hdr">
         <div>
-          <h1>Выберите предмет <span class="mu" style="font-weight:400;font-size:13px">v3.0</span></h1>
+          <h1>Выберите предмет <span class="mu" style="font-weight:400;font-size:13px">v3.1</span></h1>
           <div class="mu">Тесты и умное повторение</div>
         </div>
         <button class="s ico" onclick="toggleTheme()" title="Сменить тему">${isDark ? "☀️" : "🌙"}</button>
@@ -758,7 +758,6 @@ function renderQuestion(app) {
     <div class="c">
       <div>
         <span class="tag">Вопрос №${qId + 1}</span>
-        ${isMulti ? `<span class="tag m">Несколько ответов</span>` : ""}
         ${rec && rec.s === 0 && !session.checked ? `<span class="tag r">Повторение</span>` : ""}
       </div>
       <div class="q">${esc(q.t)}</div>
