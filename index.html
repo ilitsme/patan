@@ -316,6 +316,13 @@ function esc(s) {
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 
+function makeOptOrder(qId) {
+  const n = Q[qId].o.length;
+  const arr = [];
+  for (let i = 0; i < n; i++) arr.push(i);
+  return shuffle(arr);
+}
+
 function startBlock(blockId) {
   const b = BLOCKS[blockId];
   const ids = [];
@@ -325,6 +332,7 @@ function startBlock(blockId) {
     title: b.title + " (" + b.range + ")",
     queue: ids,
     idx: 0,
+    optOrder: ids.length ? makeOptOrder(ids[0]) : [],
     selected: new Set(),
     checked: false,
     lastOk: false,
@@ -353,6 +361,7 @@ function startSmartRepeat() {
     title: "Умное повторение",
     queue: ids,
     idx: 0,
+    optOrder: makeOptOrder(ids[0]),
     selected: new Set(),
     checked: false,
     lastOk: false,
@@ -373,6 +382,7 @@ function startRandom20() {
     title: "20 случайных вопросов",
     queue: ids,
     idx: 0,
+    optOrder: makeOptOrder(ids[0]),
     selected: new Set(),
     checked: false,
     lastOk: false,
@@ -445,6 +455,7 @@ function nextQuestion() {
   autoNextTimer = null;
   if (!session) return;
   session.idx++;
+  session.optOrder = session.idx < session.queue.length ? makeOptOrder(session.queue[session.idx]) : [];
   session.selected = new Set();
   session.checked = false;
   session.lastOk = false;
@@ -580,7 +591,7 @@ function renderHome(app) {
     <div class="c fade">
       <div class="hdr">
         <div>
-          <h1>Патологическая анатомия <span class="mu" style="font-weight:400;font-size:13px">v2.2</span></h1>
+          <h1>Патологическая анатомия <span class="mu" style="font-weight:400;font-size:13px">v2.3</span></h1>
           <div class="mu">Всего вопросов: ${Q.length} · Знаю: ${totalKnown} (${pct}%)</div>
         </div>
         <button class="s ico" onclick="toggleTheme()" title="Сменить тему">${isDark ? "☀️" : "🌙"}</button>
@@ -611,16 +622,21 @@ function renderQuestion(app) {
   const ansSet = new Set(q.a);
   const rec = srs[qId];
 
-  const optsHtml = q.o.map((opt, i) => {
+  const order = (session.optOrder && session.optOrder.length === q.o.length)
+    ? session.optOrder
+    : q.o.map((_, i) => i);
+
+  const optsHtml = order.map((origIdx, dispIdx) => {
+    const opt = q.o[origIdx];
     let cls = "opt";
     if (session.checked) {
-      if (ansSet.has(i)) cls += " right";
-      else if (session.selected.has(i)) cls += " wrong";
-    } else if (session.selected.has(i)) {
+      if (ansSet.has(origIdx)) cls += " right";
+      else if (session.selected.has(origIdx)) cls += " wrong";
+    } else if (session.selected.has(origIdx)) {
       cls += " sel";
     }
-    return `<button class="${cls}" onclick="pickOption(${i})" ${session.checked ? "disabled" : ""}>
-      <span class="n">${i + 1}</span>
+    return `<button class="${cls}" onclick="pickOption(${origIdx})" ${session.checked ? "disabled" : ""}>
+      <span class="n">${dispIdx + 1}</span>
       <span>${esc(opt)}</span>
     </button>`;
   }).join("");
@@ -630,7 +646,10 @@ function renderQuestion(app) {
     if (session.lastOk) {
       feedbackHtml = `<div class="res ok">Верно!<small>${esc(session.lastHint)}</small></div>`;
     } else {
-      const rightNums = q.a.map(x => x + 1).join(", ");
+      const rightNums = order
+        .map((origIdx, dispIdx) => ansSet.has(origIdx) ? dispIdx + 1 : null)
+        .filter(x => x !== null)
+        .join(", ");
       feedbackHtml = `<div class="res bad">Неверно (правильный ответ: ${rightNums})<small>${esc(session.lastHint)}</small></div>`;
     }
   }
@@ -657,7 +676,7 @@ function renderQuestion(app) {
     <div class="c fade">
       <div>
         <span class="tag">Вопрос №${qId + 1}</span>
-        ${isMulti ? `<span class="tag m">Несколько ответов (${q.a.length})</span>` : ""}
+        ${isMulti ? `<span class="tag m">Несколько ответов</span>` : ""}
         ${rec && rec.s === 0 && !session.checked ? `<span class="tag r">Повторение</span>` : ""}
       </div>
       <div class="q">${esc(q.t)}</div>
@@ -690,4 +709,3 @@ initAuth();
 </script>
 </body>
 </html>
-
