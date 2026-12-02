@@ -65,7 +65,7 @@ input{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px so
 .study-opt .n{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--mu);margin-top:1px}
 .study-opt.right{border-color:var(--ok);background:var(--okbg);font-weight:600}
 .study-opt.right .n{background:var(--ok);border-color:var(--ok);color:var(--on)}
-.fade{animation:f .18s}@keyframes f{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.fade{}
 </style>
 </head>
 <body>
@@ -325,8 +325,9 @@ function makeOptOrder(qId) {
 
 function startBlock(blockId) {
   const b = BLOCKS[blockId];
-  const ids = [];
+  let ids = [];
   for (let i = b.start; i < b.end; i++) ids.push(i);
+  if (mode === "solve") ids = shuffle(ids);
   session = {
     mode: mode,
     title: b.title + " (" + b.range + ")",
@@ -439,15 +440,13 @@ function checkAnswer() {
   }
 
   saveSRS();
-  render();
 
   if (ok && q.a.length === 1) {
-    clearTimeout(autoNextTimer);
-    autoNextTimer = setTimeout(() => {
-      autoNextTimer = null;
-      if (session && session.checked) nextQuestion();
-    }, 150);
+    nextQuestion();
+    return;
   }
+
+  render();
 }
 
 function nextQuestion() {
@@ -591,7 +590,7 @@ function renderHome(app) {
     <div class="c fade">
       <div class="hdr">
         <div>
-          <h1>Патологическая анатомия <span class="mu" style="font-weight:400;font-size:13px">v2.3</span></h1>
+          <h1>Патологическая анатомия <span class="mu" style="font-weight:400;font-size:13px">v2.5</span></h1>
           <div class="mu">Всего вопросов: ${Q.length} · Знаю: ${totalKnown} (${pct}%)</div>
         </div>
         <button class="s ico" onclick="toggleTheme()" title="Сменить тему">${isDark ? "☀️" : "🌙"}</button>
